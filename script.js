@@ -96,7 +96,16 @@ const talk = async (text) => {
     lastAudio = res.data.audio;
 
     const audio = new Audio(lastAudio);
-    audio.play();
+
+    audio.onerror = () => {
+      console.error('Audio playback error');
+
+      sendButton.innerText =
+        'Doriți să mai spuneți ceva? ' +
+        'Apăsați aici - și vorbiți';
+    };
+
+    await audio.play();
 
     audio.onended = () => {
       sendButton.innerText =
