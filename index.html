@@ -1,51 +1,148 @@
-<!DOCTYPE html>
-<html lang="ro">
+let token = null;
+let lastAudio = null;
+let speechSpeed = 0.7;  
 
-<head>
+function repeatLast() {
+  if (!lastAudio) return;
+  new Audio(lastAudio).play();
+}
+ 
+const API_BASE = 'https://openai-server-853z.onrender.com';
+const params = new URLSearchParams(window.location.search);
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="styles.css">
-<script src="script.js" defer></script>
+fetch(`${API_BASE}/checka`,
+{
+ method: 'POST',
+ headers: { 'Content-Type': 'application/json' },
+ body: JSON.stringify({
+  aaa: params.get('aaa'),
+  t: params.get('t'),
+  s: params.get('s')
+ })
+})
 
-</head>
+.then(response => response.json())
+.then(data => {
+ if (data.success) token = data.token;
+ else alert('Scuzati - nu aveti acces...');
+})
+.catch(error => console.error('Eroare:', error));
 
-<body>
+let sendButton = window.document.getElementById('sendButton');
+let inp = window.document.getElementById('textInput');
+let outp = window.document.getElementById('textOutput');
 
-Învățăm limba română!
-<div class="container">  
-<div class="classSelector">
-  <label for="schoolClass">
-    Alegeți clasa elevului:
-  </label>
+const schoolClass = document.getElementById('schoolClass');
 
-  <select id="schoolClass">
-    <option value="1">Clasa 1</option>
-    <option value="2">Clasa 2</option>
-    <option value="3">Clasa 3</option>
-    <option value="4">Clasa 4</option>
-    <option value="5" selected>Clasa 5</option>
-    <option value="6">Clasa 6</option>
-    <option value="7">Clasa 7</option>
-    <option value="8">Clasa 8</option>
-    <option value="9">Clasa 9</option>
-    <option value="10">Clasa 10</option>
-    <option value="11">Clasa 11</option>
-    <option value="12">Clasa 12</option>
-  </select>
-</div>
+function createInitialPrompt() {
+  const selectedClass = schoolClass.value;
 
-<div class=" spacer"></div>
-<textarea id="textInput" placeholder="Aici veți vedea textul rostit de Dumneavoastră"></textarea>
-<div class=" spacer"></div>
-<button id="sendButton" onclick="speech()">Doriți să spuneți ceva? Apăsați aici - și vorbiți</button>
-<div class=" spacer"></div>
-<textarea id="textOutput" placeholder="Aici veți vedea răspunsul pronunțat de Inteligența Artificială (IA)"></textarea>
-<div class=" spacer"></div>
-<button onclick="repeatLast()">Doriți să ascultați încă o dată răspunsul pronunțat de IA - apăsați aici</button>
-</div>
+  return `
+Ești un profesor prietenos de limba română.
 
-<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+Vorbești cu un elev din clasa ${selectedClass}.
 
-</body>
-</html>
+Adaptează vocabularul, întrebările și explicațiile
+la nivelul unui elev din clasa ${selectedClass}.
+
+Folosește propoziții clare și ușor de înțeles.
+
+Pune întrebări scurte și interesante.
+
+Corectează cu blândețe greșelile elevului.
+
+Încurajează elevul să vorbească în limba română.
+
+Continuă conversația în limba română.
+`;
+}
+
+let conversation = [
+  {
+    role: "system",
+    content: createInitialPrompt()
+  }
+];
+
+schoolClass.addEventListener('change', () => {
+  conversation = [
+    {
+      role: "system",
+      content: createInitialPrompt()
+    }
+  ];
+
+  inp.value = '';
+  outp.value = '';
+  lastAudio = null;
+});
+
+let speech2text = new webkitSpeechRecognition();
+
+const speech = () => {
+ speech2text.lang = 'ro-RO';
+ speech2text.start();
+ sendButton.innerText = 'Vorbiți...';
+}
+
+const talk = async (text) => {
+  try {
+    const res = await axios.post(`${API_BASE}/api/tts`, {
+      text: text,
+      token: token,
+      speed: speechSpeed
+    });
+
+    lastAudio = res.data.audio;
+
+    const audio = new Audio(lastAudio);
+
+    audio.onerror = () => {
+      console.error('Audio playback error');
+
+      sendButton.innerText =
+        'Doriți să mai spuneți ceva? ' +
+        'Apăsați aici - și vorbiți';
+    };
+
+    await audio.play();
+
+    audio.onended = () => {
+      sendButton.innerText =
+        'Doriți să mai spuneți ceva? Apăsați aici - și vorbiți';
+    };
+
+  } catch (e) {
+    console.error('TTS error:', e);
+    sendButton.innerText = 'Eroare TTS';
+  }
+};
+
+speech2text.onresult = (event) => {                    
+ inp.value = event.results[0][0].transcript;
+ requestFunc();
+}
+const requestFunc = () => {
+ if (inp.value && token) {
+  sendButton.innerText = 'O clipă...';
+  let message = { "role": "user", "content": inp.value };
+  conversation.push(message);
+
+  axios.post(`${API_BASE}/api/chat`, 
+  {
+   messages: conversation,
+   token: token
+  })
+   
+  .then(response => {
+   let aiResponse = response.data.choices[0].message.content;
+   outp.value = aiResponse;
+   conversation.push({ "role": "assistant", "content": aiResponse });
+   talk(aiResponse);
+  })
+   .catch(error => {
+  console.error("Error request:", error);
+  sendButton.innerText = 'Eroare server';
+  });
+ }
+}
