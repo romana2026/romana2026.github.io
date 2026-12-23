@@ -79,6 +79,15 @@ schoolClass.addEventListener('change', () => {
 
 let speech2text = new webkitSpeechRecognition();
 
+function correctRomanianText(text) {
+
+  return text.replace(
+    /\b(m|s|l|mi|ți|i|ne|v|le)\s+(am|ai|a|au)\b/giu,
+    '$1-$2'
+  );
+
+}
+
 const speech = () => {
  speech2text.lang = 'ro-RO';
  speech2text.start();
@@ -96,6 +105,36 @@ const talk = async (text) => {
     lastAudio = res.data.audio;
 
     const audio = new Audio(lastAudio);
+
+    audio.addEventListener('loadedmetadata', () => {
+      console.log(
+        'Audio duration:',
+        audio.duration,
+        'seconds'
+      );
+    });
+
+    audio.addEventListener('ended', () => {
+      console.log(
+        'Audio ended:',
+        audio.currentTime,
+        'of',
+        audio.duration,
+        'seconds'
+      );
+    });
+
+    audio.addEventListener('pause', () => {
+      console.log(
+        'Audio paused:',
+        audio.currentTime,
+        'seconds'
+      );
+    });
+
+    audio.addEventListener('error', () => {
+      console.error('Audio error:', audio.error);
+    });
 
     audio.onerror = () => {
       console.error('Audio playback error');
