@@ -177,26 +177,87 @@ speech2text.onresult = (event) => {
 }
 
 const requestFunc = () => {
- if (inp.value && token) {
-  sendButton.innerText = 'O clipă...';
-  let message = { "role": "user", "content": inp.value };
-  conversation.push(message);
 
-  axios.post(`${API_BASE}/api/chat`, 
-  {
-   messages: conversation,
-   token: token
-  })
-   
-  .then(response => {
-   let aiResponse = response.data.choices[0].message.content;
-   outp.value = aiResponse;
-   conversation.push({ "role": "assistant", "content": aiResponse });
-   talk(aiResponse);
-  })
-   .catch(error => {
-  console.error("Error request:", error);
-  sendButton.innerText = 'Eroare server';
-  });
- }
+  if (inp.value && token) {
+
+    sendButton.innerText = 'O clipă...';
+
+    let message = {
+      role: "user",
+      content: inp.value
+    };
+
+    conversation.push(message);
+
+    axios.post(`${API_BASE}/api/chat`,
+    {
+      messages: conversation,
+      token: token
+    })
+    .then(response => {
+
+      let aiResponse =
+        response.data.choices[0].message.content;
+
+      outp.value = aiResponse;
+
+      conversation.push({
+        role: "assistant",
+        content: aiResponse
+      });
+
+      talk(aiResponse);
+
+    })
+    .catch(error => {
+
+      console.error("Error request:", error);
+
+      // Удаляем неудачный запрос из истории
+      const index = conversation.indexOf(message);
+
+      if (index !== -1) {
+        conversation.splice(index, 1);
+      }
+
+      if (error.response) {
+
+        const status = error.response.status;
+
+        console.error(
+          "HTTP status:", status
+        );
+
+        console.error(
+          "Server response:",
+          error.response.data
+        );
+
+        sendButton.innerText =
+          'Eroare server: ' + status;
+
+      } else if (error.request) {
+
+        console.error(
+          "No response from server"
+        );
+
+        sendButton.innerText =
+          'Eroare de conexiune';
+
+      } else {
+
+        console.error(
+          "Error message:", error.message
+        );
+
+        sendButton.innerText =
+          'Eroare aplicație';
+
+      }
+
+    });
+
+  }
+
 }
