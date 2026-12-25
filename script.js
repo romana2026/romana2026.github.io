@@ -81,10 +81,22 @@ let speech2text = new webkitSpeechRecognition();
 
 function correctRomanianText(text) {
 
-  return text.replace(
-    /\b(m|s|l|mi|ți|i|ne|v|le)\s+(am|ai|a|au)\b/giu,
-    '$1-$2'
-  );
+  return text
+    .normalize('NFC')
+
+    .replace(
+      /\b(m|s|l|mi|ți|i|ne|v|le)\s+(am|ai|a|au)\b/giu,
+      '$1-$2'
+    )
+
+    .replace(/\bnu\s+i\b/giu, 'nu-i')
+    .replace(/\bnu\s+s\b/giu, 'nu-s')
+    .replace(/\bnu\s+l\b/giu, 'nu-l')
+    .replace(/\bnu\s+mă\b/giu, 'nu mă')
+    .replace(/\bîntr\s+(o|un)\b/giu, 'într-$1')
+    .replace(/\bdintr\s+(o|un)\b/giu, 'dintr-$1')
+    .replace(/\bprintr\s+(o|un)\b/giu, 'printr-$1')
+    .replace(/\bde\s+a\b/giu, 'de a');
 
 }
 
@@ -158,9 +170,12 @@ const talk = async (text) => {
 };
 
 speech2text.onresult = (event) => {                    
- inp.value = event.results[0][0].transcript;
+ inp.value = correctRomanianText(
+              event.results[0][0].transcript
+             );
  requestFunc();
 }
+
 const requestFunc = () => {
  if (inp.value && token) {
   sendButton.innerText = 'O clipă...';
